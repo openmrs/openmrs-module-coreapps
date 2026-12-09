@@ -29,6 +29,8 @@ public class CodedOrFreeTextAnswerWidgetTest {
     public void generateHtml_shouldDecodeHtmlEncodedNonCodedInitialValueOnce() throws Exception {
         CodedOrFreeTextAnswerWidget widget = new CodedOrFreeTextAnswerWidget();
         UiUtils uiUtils = mock(UiUtils.class);
+        when(uiUtils.unescapeHtml(any())).thenCallRealMethod();
+        when(uiUtils.escapeJsonForScript(any())).thenCallRealMethod();
         widget.setUiUtils(uiUtils);
         // the XSS filter stores "a < b & c > d" as "a &lt; b &amp; c &gt; d"; a user-typed "&lt;" is stored as "&amp;lt;"
         widget.setInitialValue(new CodedOrFreeTextAnswer("a &lt; b &amp; c &gt; d typed &amp;lt;"));
@@ -46,6 +48,8 @@ public class CodedOrFreeTextAnswerWidgetTest {
     public void generateHtml_shouldNotAllowDecodedNonCodedInitialValueToCloseTheScriptTag() throws Exception {
         CodedOrFreeTextAnswerWidget widget = new CodedOrFreeTextAnswerWidget();
         UiUtils uiUtils = mock(UiUtils.class);
+        when(uiUtils.unescapeHtml(any())).thenCallRealMethod();
+        when(uiUtils.escapeJsonForScript(any())).thenCallRealMethod();
         when(uiUtils.toJson(any())).thenAnswer(new Answer<String>() {
             @Override
             public String answer(InvocationOnMock invocation) throws Throwable {

@@ -49,6 +49,8 @@ public class CodedOrFreeTextAnswerListWidgetTest {
         widget.setContainerClasses("required");
 
         uiUtils = mock(UiUtils.class);
+        when(uiUtils.unescapeHtml(any())).thenCallRealMethod();
+        when(uiUtils.escapeJsonForScript(any())).thenCallRealMethod();
         widget.setUiUtils(uiUtils);
     }
 
