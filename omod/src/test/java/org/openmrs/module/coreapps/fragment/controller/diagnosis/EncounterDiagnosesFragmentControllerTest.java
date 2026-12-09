@@ -100,5 +100,37 @@ public class EncounterDiagnosesFragmentControllerTest {
         assertThat(jsForPrior.get(2), is("{ diagnosis: diagnoses.CodedOrFreeTextConceptAnswer('Unknown Disease'), confirmed: false, primary: false, existingObs: null, existingDiagnosis: null }"));
     }
 
+    @Test
+    public void testController_shouldDecodeHtmlEncodedNonCodedDiagnosisOnce() throws Exception {
+        EncounterDiagnosesFragmentController controller = new EncounterDiagnosesFragmentController();
+
+        // the XSS filter stores "a < b & c > d" as "a &lt; b &amp; c &gt; d"; a user-typed "&lt;" is stored as "&amp;lt;"
+        List<Diagnosis> diagnoses = new ArrayList<Diagnosis>();
+        diagnoses.add(new Diagnosis(new CodedOrFreeTextAnswer("a &lt; b &amp; c &gt; d"), Diagnosis.Order.PRIMARY));
+        diagnoses.add(new Diagnosis(new CodedOrFreeTextAnswer("typed &amp;lt;"), Diagnosis.Order.SECONDARY));
+
+        FragmentModel model = new FragmentModel();
+        controller.controller(new TestUiUtils(), diagnoses, null, model);
+
+        List<String> jsForExisting = (List<String>) model.getAttribute("jsForExisting");
+
+        assertThat(jsForExisting.get(0), is("{ diagnosis: diagnoses.CodedOrFreeTextConceptAnswer('a < b \\x26 c > d'), confirmed: false, primary: true, existingObs: null, existingDiagnosis: null }"));
+        assertThat(jsForExisting.get(1), is("{ diagnosis: diagnoses.CodedOrFreeTextConceptAnswer('typed \\x26lt;'), confirmed: false, primary: false, existingObs: null, existingDiagnosis: null }"));
+    }
+
+    @Test
+    public void testController_shouldNotAllowDecodedNonCodedDiagnosisToCloseTheScriptTag() throws Exception {
+        EncounterDiagnosesFragmentController controller = new EncounterDiagnosesFragmentController();
+
+        List<Diagnosis> diagnoses = new ArrayList<Diagnosis>();
+        diagnoses.add(new Diagnosis(new CodedOrFreeTextAnswer("&lt;/script&gt;&lt;script&gt;alert('x')&lt;/script&gt;"), Diagnosis.Order.PRIMARY));
+
+        FragmentModel model = new FragmentModel();
+        controller.controller(new TestUiUtils(), diagnoses, null, model);
+
+        String js = ((List<String>) model.getAttribute("jsForExisting")).get(0);
+        assertThat(js.contains("</script"), is(false));
+        assertThat(js, is("{ diagnosis: diagnoses.CodedOrFreeTextConceptAnswer('<\\/script><script>alert(\\x27x\\x27)<\\/script>'), confirmed: false, primary: true, existingObs: null, existingDiagnosis: null }"));
+    }
 
 }
