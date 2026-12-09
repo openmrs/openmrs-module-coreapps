@@ -1,10 +1,14 @@
 package org.openmrs.module.coreapps.htmlformentry;
 
+import org.codehaus.jackson.map.ObjectMapper;
 import org.hamcrest.BaseMatcher;
 import org.hamcrest.Description;
 import org.hamcrest.Matcher;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.invocation.InvocationOnMock;
+import org.mockito.stubbing.Answer;
 import org.openmrs.Concept;
 import org.openmrs.ConceptName;
 import org.openmrs.api.ConceptNameType;
@@ -12,6 +16,7 @@ import org.openmrs.api.context.Context;
 import org.openmrs.module.emrapi.diagnosis.CodedOrFreeTextAnswer;
 import org.openmrs.module.htmlformentry.FormEntryContext;
 import org.openmrs.module.htmlformentry.Translator;
+import org.openmrs.ui.framework.SimpleObject;
 import org.openmrs.ui.framework.UiUtils;
 
 import java.util.ArrayList;
@@ -19,9 +24,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.junit.Assert.assertThat;
+import static org.mockito.Matchers.any;
+import static org.mockito.Matchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 public class CodedOrFreeTextAnswerListWidgetTest {
 
@@ -132,6 +143,69 @@ public class CodedOrFreeTextAnswerListWidgetTest {
         expectedConfig.put("containerClasses", "required");
 
         verify(uiUtils).includeFragment("coreapps", "htmlformentry/codedOrFreeTextAnswerList", expectedConfig);
+    }
+
+    @Test
+    public void testEdit_shouldDecodeHtmlEncodedNonCodedInitialValueOnce() throws Exception {
+        context = new FormEntryContext(FormEntryContext.Mode.EDIT) {
+            @Override
+            public Translator getTranslator() {
+                return new Translator() {
+                    @Override
+                    public String translate(String localeStr, String key) {
+                        return key;
+                    }
+                };
+            }
+        };
+        context.registerWidget(widget);
+
+        // the XSS filter stores "a < b & c > d" as "a &lt; b &amp; c &gt; d"; a user-typed "&lt;" is stored as "&amp;lt;"
+        List<CodedOrFreeTextAnswer> list = new ArrayList<CodedOrFreeTextAnswer>();
+        list.add(new CodedOrFreeTextAnswer("a &lt; b &amp; c &gt; d typed &amp;lt;"));
+        widget.setInitialValue(list);
+
+        widget.generateHtml(context);
+
+        ArgumentCaptor<Object> json = ArgumentCaptor.forClass(Object.class);
+        verify(uiUtils).toJson(json.capture());
+        SimpleObject nonCoded = (SimpleObject) ((List<?>) json.getValue()).get(0);
+        assertThat((String) nonCoded.get("matchedName"), is("a < b & c > d typed &lt;"));
+        assertThat((String) nonCoded.get("nonCodedValue"), is("a < b & c > d typed &lt;"));
+    }
+
+    @Test
+    public void testEdit_shouldNotAllowDecodedNonCodedInitialValueToCloseTheScriptTag() throws Exception {
+        when(uiUtils.toJson(any())).thenAnswer(new Answer<String>() {
+            @Override
+            public String answer(InvocationOnMock invocation) throws Throwable {
+                return new ObjectMapper().writeValueAsString(invocation.getArguments()[0]);
+            }
+        });
+        context = new FormEntryContext(FormEntryContext.Mode.EDIT) {
+            @Override
+            public Translator getTranslator() {
+                return new Translator() {
+                    @Override
+                    public String translate(String localeStr, String key) {
+                        return key;
+                    }
+                };
+            }
+        };
+        context.registerWidget(widget);
+
+        List<CodedOrFreeTextAnswer> list = new ArrayList<CodedOrFreeTextAnswer>();
+        list.add(new CodedOrFreeTextAnswer("&lt;/script&gt;x"));
+        widget.setInitialValue(list);
+
+        widget.generateHtml(context);
+
+        ArgumentCaptor<Map> config = ArgumentCaptor.forClass(Map.class);
+        verify(uiUtils).includeFragment(eq("coreapps"), eq("htmlformentry/codedOrFreeTextAnswerList"), config.capture());
+        String initialValue = (String) config.getValue().get("initialValue");
+        assertThat(initialValue, not(containsString("<")));
+        assertThat(initialValue, containsString("\\u003c/script\\u003ex"));
     }
 
     private Matcher<? super String> matches(final String regex) {

@@ -72,9 +72,9 @@ public class CodedOrFreeTextAnswerWidget implements Widget {
             return null;
         }
 
-        ConceptSearchResult initial = new ConceptSearchResult(initialValue.getNonCodedAnswer(), initialValue.getCodedAnswer(), initialValue.getSpecificCodedAnswer());
+        ConceptSearchResult initial = new ConceptSearchResult(CodedOrFreeTextWidgetUtil.decodeNonCodedAnswer(initialValue.getNonCodedAnswer()), initialValue.getCodedAnswer(), initialValue.getSpecificCodedAnswer());
         if (initial.getConcept() == null) {
-            return uiUtils.toJson(SimpleObject.create("word", initial.getWord()));
+            return CodedOrFreeTextWidgetUtil.escapeJsonForScript(uiUtils.toJson(SimpleObject.create("word", initial.getWord())));
         }
         try {
             // the code we are calling is in the web layer, so we handle it in a very hacky way here.
@@ -82,7 +82,7 @@ public class CodedOrFreeTextAnswerWidget implements Widget {
             Object defaultRepresentation = representationClass.getField("DEFAULT").get(null);
             Class<?> conversionUtil = Context.loadClass("org.openmrs.module.webservices.rest.web.ConversionUtil");
             Method convert = conversionUtil.getMethod("convertToRepresentation", Object.class, representationClass);
-            return uiUtils.toJson(convert.invoke(null, initial, defaultRepresentation));
+            return CodedOrFreeTextWidgetUtil.escapeJsonForScript(uiUtils.toJson(convert.invoke(null, initial, defaultRepresentation)));
         } catch (Exception ex) {
             // In an API-layer unit test this will fail due to not being able to load the class
             return null;
