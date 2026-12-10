@@ -1,5 +1,6 @@
 package org.openmrs.module.coreapps.htmlformentry;
 
+import org.apache.commons.lang.StringEscapeUtils;
 import org.apache.commons.lang.StringUtils;
 import org.codehaus.jackson.JsonNode;
 import org.codehaus.jackson.map.ObjectMapper;
@@ -114,14 +115,14 @@ public class CodedOrFreeTextAnswerListWidget implements Widget {
             List<Object> simplified = new ArrayList<Object>();
             for (CodedOrFreeTextAnswer answer : initialValue) {
                 if (answer.getNonCodedAnswer() != null) {
-                    String nonCoded = uiUtils.unescapeHtml(answer.getNonCodedAnswer());
+                    String nonCoded = StringEscapeUtils.unescapeXml(answer.getNonCodedAnswer());
                     simplified.add(SimpleObject.create("matchedName", nonCoded, "nonCodedValue", nonCoded));
                 } else {
                     ConceptSearchResult result = new ConceptSearchResult(null, answer.getCodedAnswer(), answer.getSpecificCodedAnswer());
                     simplified.add(simplify.invoke(controller, result, uiUtils, Context.getLocale()));
                 }
             }
-            return uiUtils.escapeJsonForScript(uiUtils.toJson(simplified));
+            return uiUtils.toJsonForScript(simplified);
         } catch (Exception ex) {
             // In an API-layer unit test this will fail due to not being able to load the class
             return null;

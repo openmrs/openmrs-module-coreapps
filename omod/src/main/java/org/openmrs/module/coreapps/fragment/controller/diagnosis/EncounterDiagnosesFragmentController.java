@@ -1,5 +1,6 @@
 package org.openmrs.module.coreapps.fragment.controller.diagnosis;
 
+import org.apache.commons.lang.StringEscapeUtils;
 import org.openmrs.ConceptSearchResult;
 import org.openmrs.api.context.Context;
 import org.openmrs.module.coreapps.fragment.controller.DiagnosesFragmentController;
@@ -50,7 +51,7 @@ public class EncounterDiagnosesFragmentController {
             if (diagnosis.getNonCodedAnswer() != null) {
                 // non-coded diagnoses saved through the legacyui XSS filter are stored HTML-encoded; the widget posts the
                 // diagnosis back on save, where the filter encodes it again, so give the widget the text the user typed
-                String nonCoded = ui.unescapeHtml(diagnosis.getNonCodedAnswer());
+                String nonCoded = StringEscapeUtils.unescapeXml(diagnosis.getNonCodedAnswer());
                 jsDiagnosis = "'" + ui.encodeJavaScript(nonCoded) + "'";
             } else {
                 ConceptSearchResult csr = new ConceptSearchResult(null, diagnosis.getCodedAnswer(), diagnosis.getSpecificCodedAnswer());
