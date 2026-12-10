@@ -51,7 +51,7 @@
 		<serialization.xstreamVersion>0.2.16</serialization.xstreamVersion>
 		<webservicesRestVersion>2.42.0</webservicesRestVersion>
         <uicommonsVersion>2.10.0</uicommonsVersion>
-		<uiframeworkVersion>3.22.0</uiframeworkVersion>
+		<uiframeworkVersion>3.26.0-SNAPSHOT</uiframeworkVersion>
 	</properties>
 
 	<dependencies>
